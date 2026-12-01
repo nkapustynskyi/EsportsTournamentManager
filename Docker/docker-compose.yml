@@ -84,8 +84,22 @@ services:
       - ./mongodb/init-replica-set.js:/scripts/init-replica-set.js:ro
     restart: "no"
 
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   pg_data:
   mongo1_data:
   mongo2_data:
   mongo3_data:
+  redis_data:

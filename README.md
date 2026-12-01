@@ -360,6 +360,10 @@ java -version
 mvn -version
 ```
 
+## Redis Cache Extension
+
+Redis caches player profiles by ID, invalidates entries after MongoDB writes, and falls back to MongoDB when Redis is unavailable. See [README-REDIS.md](README-REDIS.md) for the design, tests and measured JMH results.
+
 ## Future Enhancements
 
 - RESTful API with JAX-RS

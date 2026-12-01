@@ -2,10 +2,10 @@ package com.esports.infrastructure.mongodb.adapter;
 
 import com.esports.domain.model.Player;
 import com.esports.domain.model.Team;
+import com.esports.domain.repository.PlayerRepository;
 import com.esports.domain.repository.TeamRepository;
 import com.esports.infrastructure.mongodb.MongoDatabaseProvider;
 import com.esports.infrastructure.mongodb.document.TeamDocument;
-import com.esports.infrastructure.mongodb.mapper.PlayerMapper;
 import com.esports.infrastructure.mongodb.mapper.TeamMapper;
 import com.esports.infrastructure.mongodb.repository.MongoIdGenerator;
 import com.esports.infrastructure.mongodb.repository.MongoPlayerRepository;
@@ -21,6 +21,7 @@ import java.util.Optional;
 public class MongoTeamRepositoryAdapter implements TeamRepository {
     private final MongoTeamRepository repository;
     private final MongoPlayerRepository playerRepository;
+    private final PlayerRepository playerReadRepository;
     private final MongoTournamentRepository tournamentRepository;
     private final MongoGroupRepository groupRepository;
     private final MongoMatchRepository matchRepository;
@@ -30,9 +31,14 @@ public class MongoTeamRepositoryAdapter implements TeamRepository {
     }
 
     public MongoTeamRepositoryAdapter(MongoDatabase database) {
+        this(database, new MongoPlayerRepositoryAdapter(database));
+    }
+
+    public MongoTeamRepositoryAdapter(MongoDatabase database, PlayerRepository playerReadRepository) {
         MongoIdGenerator idGenerator = new MongoIdGenerator(database);
         this.repository = new MongoTeamRepository(database, idGenerator);
         this.playerRepository = new MongoPlayerRepository(database, idGenerator);
+        this.playerReadRepository = playerReadRepository;
         this.tournamentRepository = new MongoTournamentRepository(database, idGenerator);
         this.groupRepository = new MongoGroupRepository(database, idGenerator);
         this.matchRepository = new MongoMatchRepository(database, idGenerator);
@@ -102,8 +108,7 @@ public class MongoTeamRepositoryAdapter implements TeamRepository {
     private Team toDomain(TeamDocument document) {
         Team team = TeamMapper.toDomain(document);
         for (Long playerId : document.getPlayerIds()) {
-            Player player = playerRepository.findById(playerId)
-                    .map(PlayerMapper::toDomain)
+            Player player = playerReadRepository.findById(playerId)
                     .orElseThrow(() -> new IllegalStateException(
                             "Team " + document.getId() + " references missing player " + playerId));
             team.getPlayers().add(player);

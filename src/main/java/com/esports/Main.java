@@ -3,11 +3,16 @@ package com.esports;
 import com.esports.domain.model.Player;
 import com.esports.domain.model.Team;
 import com.esports.domain.model.Tournament;
+import com.esports.domain.repository.PlayerRepository;
 import com.esports.domain.repository.TeamRepository;
 import com.esports.domain.repository.TournamentRepository;
 import com.esports.infrastructure.mongodb.MongoDatabaseProvider;
+import com.esports.infrastructure.mongodb.adapter.MongoPlayerRepositoryAdapter;
 import com.esports.infrastructure.mongodb.adapter.MongoTeamRepositoryAdapter;
 import com.esports.infrastructure.mongodb.adapter.MongoTournamentRepositoryAdapter;
+import com.esports.infrastructure.redis.RedisCachingPlayerRepository;
+import com.esports.infrastructure.redis.RedisConnectionProvider;
+import com.esports.infrastructure.redis.RedisPlayerCacheProvider;
 
 import java.util.List;
 
@@ -17,7 +22,10 @@ public class Main {
         System.out.println("=== Esports Tournament Manager (MongoDB) ===\n");
 
         try {
-            TeamRepository teamRepository = new MongoTeamRepositoryAdapter();
+            PlayerRepository playerRepository = new RedisCachingPlayerRepository(
+                    new MongoPlayerRepositoryAdapter(), RedisPlayerCacheProvider.create());
+            TeamRepository teamRepository = new MongoTeamRepositoryAdapter(
+                    MongoDatabaseProvider.getDatabase(), playerRepository);
             TournamentRepository tournamentRepository = new MongoTournamentRepositoryAdapter();
 
             List<Team> teams = teamRepository.findAll();
@@ -42,6 +50,7 @@ public class Main {
             System.err.println("MongoDB application failed: " + e.getMessage());
             e.printStackTrace();
         } finally {
+            RedisConnectionProvider.close();
             MongoDatabaseProvider.close();
         }
     }
