@@ -42,7 +42,7 @@ public final class RedisCachingPlayerRepository implements PlayerRepository {
         try {
             Optional<Player> cached = cache.get(id);
             if (cached.isPresent()) return cached;
-        } catch (RedisUnavailableException ignored) {
+         } catch (RedisUnavailableException ignored) {
             // Redis is an optional acceleration layer. Continue with MongoDB.
         }
 
